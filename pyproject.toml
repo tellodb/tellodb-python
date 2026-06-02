@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tellodbdb"
+version = "0.1.2"
+description = "Python SDK for TellodbDB: The cognitive memory engine for AI agents with fact supersession, knowledge graphs, and temporal truth retrieval."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Sharjeel Abbas", email = "sharjeel@tellodbdb.com" }]
+license = { text = "MIT" }
+keywords = ["memory", "retrieval", "sdk", "temporal-memory", "tellodbdb", "ai-agents", "knowledge-graph", "vector-search"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Database",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://tellodbdb.com"
+Documentation = "https://tellodbdb.com/docs"
+Blog = "https://tellodbdb.com/blog"
+Benchmarks = "https://tellodbdb.com/platform/benchmarks"
+Signup = "https://tellodbdb.com/signup"
+"Source Code" = "https://github.com/SharjeelAbbas014/Tellodb"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+
