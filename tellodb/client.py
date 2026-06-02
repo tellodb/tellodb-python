@@ -22,11 +22,11 @@ DEFAULT_TIMEOUT = 30.0
 DEFAULT_STARTUP_TIMEOUT = 60.0
 
 
-class AletheiaError(RuntimeError):
+class TellodbError(RuntimeError):
     pass
 
 
-class AletheiaHTTPError(AletheiaError):
+class TellodbHTTPError(TellodbError):
     def __init__(self, status_code: int, body: str, url: str):
         super().__init__(f"Engine request failed with HTTP {status_code} for {url}: {body}")
         self.status_code = status_code
@@ -106,15 +106,15 @@ def _env_first(*names: str) -> str | None:
 
 def _default_cache_dir() -> Path:
     if os.name == "nt":
-        return Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "aletheia"
+        return Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "tellodb"
     xdg = os.getenv("XDG_CACHE_HOME")
     base = Path(xdg) if xdg else Path.home() / ".cache"
-    return base / "aletheia"
+    return base / "tellodb"
 
 
 def _default_api_key() -> str | None:
     return (
-        _env_first("ALETHEIA_API_KEY", "TEMPORAL_MEMORY_API_KEY")
+        _env_first("TELLODB_API_KEY", "TEMPORAL_MEMORY_API_KEY")
     )
 
 
@@ -127,7 +127,7 @@ def _platform_tag() -> str:
     elif os_name.startswith("windows"):
         os_part = "windows"
     else:
-        raise AletheiaError(f"Unsupported operating system: {platform.system()}")
+        raise TellodbError(f"Unsupported operating system: {platform.system()}")
 
     machine = platform.machine().lower()
     if machine in {"x86_64", "amd64"}:
@@ -135,7 +135,7 @@ def _platform_tag() -> str:
     elif machine in {"arm64", "aarch64"}:
         arch = "arm64"
     else:
-        raise AletheiaError(f"Unsupported architecture: {platform.machine()}")
+        raise TellodbError(f"Unsupported architecture: {platform.machine()}")
 
     return f"{os_part}-{arch}"
 
@@ -183,7 +183,7 @@ class LocalEngineManager:
             self.api_key = _default_api_key()
 
         cache_dir_value = self.cache_dir or Path(
-            _env_first("ALETHEIA_ENGINE_CACHE_DIR", "TEMPORAL_MEMORY_ENGINE_CACHE_DIR")
+            _env_first("TELLODB_ENGINE_CACHE_DIR", "TEMPORAL_MEMORY_ENGINE_CACHE_DIR")
             or _default_cache_dir()
         )
         self.cache_dir = Path(cache_dir_value).expanduser()
@@ -196,13 +196,13 @@ class LocalEngineManager:
 
         if self.manifest_url is None:
             self.manifest_url = _env_first(
-                "ALETHEIA_ENGINE_MANIFEST_URL",
-                "ALETHEIA_ENGINE_MANIFEST",
+                "TELLODB_ENGINE_MANIFEST_URL",
+                "TELLODB_ENGINE_MANIFEST",
             )
 
         if self.version is None:
             self.version = _env_first(
-                "ALETHEIA_ENGINE_VERSION",
+                "TELLODB_ENGINE_VERSION",
                 "TEMPORAL_MEMORY_ENGINE_VERSION",
             )
 
@@ -216,13 +216,13 @@ class LocalEngineManager:
         requested_version = version or self.version
 
         explicit = self.binary_path or _env_first(
-            "ALETHEIA_ENGINE_BINARY",
+            "TELLODB_ENGINE_BINARY",
             "TEMPORAL_MEMORY_ENGINE_BINARY",
         )
         if explicit:
             binary = Path(explicit).expanduser()
             if not binary.is_file():
-                raise AletheiaError(f"Configured engine binary was not found: {binary}")
+                raise TellodbError(f"Configured engine binary was not found: {binary}")
             _ensure_executable(binary)
             return binary
 
@@ -238,8 +238,8 @@ class LocalEngineManager:
         if self.manifest_url:
             return self._download_from_manifest(self.manifest_url, requested_version)
 
-        raise AletheiaError(
-            "No engine binary found. Set ALETHEIA_ENGINE_BINARY or build target/release/temporal_memory."
+        raise TellodbError(
+            "No engine binary found. Set TELLODB_ENGINE_BINARY or build target/release/temporal_memory."
         )
 
     def start(
@@ -254,7 +254,7 @@ class LocalEngineManager:
         try:
             self.health()
             return
-        except AletheiaError:
+        except TellodbError:
             pass
 
         binary = self.ensure_engine(version)
@@ -295,13 +295,13 @@ class LocalEngineManager:
         deadline = time.time() + timeout
         while time.time() < deadline:
             if self.process is not None and self.process.poll() is not None:
-                raise AletheiaError("Local engine exited before becoming healthy.")
+                raise TellodbError("Local engine exited before becoming healthy.")
             try:
                 self.health()
                 return
-            except AletheiaError:
+            except TellodbError:
                 time.sleep(0.25)
-        raise AletheiaError("Timed out waiting for the local engine to become healthy.")
+        raise TellodbError("Timed out waiting for the local engine to become healthy.")
 
     def health(self) -> dict[str, Any]:
         headers = self._auth_headers()
@@ -318,9 +318,9 @@ class LocalEngineManager:
                 )
                 with urlopen(fallback, timeout=5) as response:
                     return json.loads(response.read().decode("utf-8"))
-            raise AletheiaHTTPError(exc.code, exc.read().decode("utf-8"), request.full_url) from exc
+            raise TellodbHTTPError(exc.code, exc.read().decode("utf-8"), request.full_url) from exc
         except URLError as exc:
-            raise AletheiaError(f"Local engine is not reachable at {self.base_url}") from exc
+            raise TellodbError(f"Local engine is not reachable at {self.base_url}") from exc
 
     def _auth_headers(self) -> dict[str, str]:
         if not self.api_key:
@@ -354,7 +354,7 @@ class LocalEngineManager:
         artifacts = manifest.get("artifacts") or manifest.get("binaries") or {}
         artifact = artifacts.get(_platform_tag())
         if artifact is None:
-            raise AletheiaError(
+            raise TellodbError(
                 f"Manifest did not contain a binary for {_platform_tag()}."
             )
 
@@ -364,14 +364,14 @@ class LocalEngineManager:
 
         binary_source = artifact.get("url")
         if not binary_source:
-            raise AletheiaError("Manifest artifact is missing a url.")
+            raise TellodbError("Manifest artifact is missing a url.")
 
         payload = _read_bytes_source(binary_source)
         expected_sha = artifact.get("sha256")
         if expected_sha:
             actual_sha = hashlib.sha256(payload).hexdigest()
             if actual_sha.lower() != str(expected_sha).lower():
-                raise AletheiaError(
+                raise TellodbError(
                     f"Downloaded binary checksum mismatch: expected {expected_sha}, got {actual_sha}."
                 )
 
@@ -382,10 +382,10 @@ class LocalEngineManager:
         return output_path
 
 
-class AletheiaClient:
+class TellodbClient:
     def __init__(
         self,
-        base_url: str = "https://engine.aletheiadb.com",
+        base_url: str = "https://engine.tellodb.com",
         *,
         api_key: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
@@ -394,8 +394,8 @@ class AletheiaClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key or _default_api_key()
         if not self.api_key and not engine_manager:
-            raise AletheiaError(
-                "API Key is required. Please provide api_key or set the ALETHEIA_API_KEY environment variable."
+            raise TellodbError(
+                "API Key is required. Please provide api_key or set the TELLODB_API_KEY environment variable."
             )
         self.timeout = timeout
         self._engine_manager = engine_manager
@@ -407,11 +407,11 @@ class AletheiaClient:
         api_key: str | None = None,
         *,
         timeout: float = DEFAULT_TIMEOUT,
-    ) -> "AletheiaClient":
+    ) -> "TellodbClient":
         if base_url and api_key is None and not base_url.startswith(("http://", "https://")):
             api_key = base_url
-            base_url = "https://engine.aletheiadb.com"
-        final_base_url = base_url or "https://engine.aletheiadb.com"
+            base_url = "https://engine.tellodb.com"
+        final_base_url = base_url or "https://engine.tellodb.com"
         return cls(final_base_url, api_key=api_key, timeout=timeout)
 
     @classmethod
@@ -428,7 +428,7 @@ class AletheiaClient:
         version: str | None = None,
         auto_start: bool = True,
         timeout: float = DEFAULT_TIMEOUT,
-    ) -> "AletheiaClient":
+    ) -> "TellodbClient":
         manager = LocalEngineManager(
             host=host,
             port=port,
@@ -447,7 +447,7 @@ class AletheiaClient:
 
     def ensure_engine(self, version: str | None = None) -> Path:
         if self._engine_manager is None:
-            raise AletheiaError("ensure_engine() is available only for local clients.")
+            raise TellodbError("ensure_engine() is available only for local clients.")
         return self._engine_manager.ensure_engine(version)
 
     def start_local_engine(
@@ -457,7 +457,7 @@ class AletheiaClient:
         startup_timeout: float = DEFAULT_STARTUP_TIMEOUT,
     ) -> None:
         if self._engine_manager is None:
-            raise AletheiaError("start_local_engine() is available only for local clients.")
+            raise TellodbError("start_local_engine() is available only for local clients.")
         self._engine_manager.start(version=version, startup_timeout=startup_timeout)
 
     def stop_local_engine(self) -> None:
@@ -503,7 +503,7 @@ class AletheiaClient:
         batch_size: int = 32,
     ) -> None:
         if batch_size <= 0:
-            raise AletheiaError("batch_size must be greater than zero.")
+            raise TellodbError("batch_size must be greater than zero.")
 
         chunk: list[dict[str, Any]] = []
         for item in items:
@@ -553,7 +553,7 @@ class AletheiaClient:
         turn_window_radius: int = 2,
     ) -> dict[str, Any]:
         if not memory_id:
-            raise AletheiaError("memory_id is required for inspect_memory")
+            raise TellodbError("memory_id is required for inspect_memory")
         payload = {
             "memory_id": memory_id,
             "include_turn_window": include_turn_window,
@@ -568,7 +568,7 @@ class AletheiaClient:
         reason: str | None = None,
     ) -> dict[str, Any]:
         if not memory_id:
-            raise AletheiaError("memory_id is required for delete_memory")
+            raise TellodbError("memory_id is required for delete_memory")
         payload = {
             "memory_id": memory_id,
             "reason": reason,
@@ -585,7 +585,7 @@ class AletheiaClient:
         user_id: str | None = None,
     ) -> dict[str, Any]:
         if not subject:
-            raise AletheiaError("subject is required for graph_query")
+            raise TellodbError("subject is required for graph_query")
         payload: dict[str, Any] = {
             "subject": subject,
         }
@@ -611,7 +611,7 @@ class AletheiaClient:
         user_id: str | None = None,
     ) -> dict[str, Any]:
         if not node:
-            raise AletheiaError("node is required for graph_walk")
+            raise TellodbError("node is required for graph_walk")
         payload: dict[str, Any] = {
             "node": node,
         }
@@ -641,7 +641,7 @@ class AletheiaClient:
         user_id: str | None = None,
     ) -> dict[str, Any]:
         if not seed:
-            raise AletheiaError("seed is required for export_graph")
+            raise TellodbError("seed is required for export_graph")
         payload: dict[str, Any] = {
             "seed": seed,
         }
@@ -679,7 +679,7 @@ class AletheiaClient:
         end_timestamp_ms: int | None = None,
     ) -> dict[str, Any]:
         if not entity_id or not label:
-            raise AletheiaError("entity_id and label are required for analytics_query")
+            raise TellodbError("entity_id and label are required for analytics_query")
         payload: dict[str, Any] = {
             "entity_id": entity_id,
             "label": label,
@@ -706,7 +706,7 @@ class AletheiaClient:
     ) -> Any:
         try:
             return self._request(method, path, payload=payload)
-        except AletheiaHTTPError as exc:
+        except TellodbHTTPError as exc:
             if fallback_path and exc.status_code == 404:
                 return self._request(method, fallback_path, payload=payload)
             raise
@@ -738,9 +738,9 @@ class AletheiaClient:
             with urlopen(request, timeout=self.timeout) as response:
                 raw = response.read()
         except HTTPError as exc:
-            raise AletheiaHTTPError(exc.code, exc.read().decode("utf-8"), url) from exc
+            raise TellodbHTTPError(exc.code, exc.read().decode("utf-8"), url) from exc
         except URLError as exc:
-            raise AletheiaError(f"Engine is not reachable at {self.base_url}") from exc
+            raise TellodbError(f"Engine is not reachable at {self.base_url}") from exc
 
         if not raw:
             return None
@@ -754,8 +754,8 @@ class AletheiaClient:
         try:
             self._engine_manager.health()
             return
-        except AletheiaError:
+        except TellodbError:
             self._engine_manager.start()
 
 
-Client = AletheiaClient
+Client = TellodbClient

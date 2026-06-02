@@ -3,14 +3,14 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tellodbdb"
-version = "0.1.2"
-description = "Python SDK for TellodbDB: The cognitive memory engine for AI agents with fact supersession, knowledge graphs, and temporal truth retrieval."
+name = "tellodb"
+version = "0.1.3"
+description = "Python SDK for Tellodb: The cognitive memory engine for AI agents with fact supersession, knowledge graphs, and temporal truth retrieval."
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "Sharjeel Abbas", email = "sharjeel@tellodbdb.com" }]
+authors = [{ name = "Sharjeel Abbas", email = "sharjeel@tellodb.com" }]
 license = { text = "MIT" }
-keywords = ["memory", "retrieval", "sdk", "temporal-memory", "tellodbdb", "ai-agents", "knowledge-graph", "vector-search"]
+keywords = ["memory", "retrieval", "sdk", "temporal-memory", "tellodb", "ai-agents", "knowledge-graph", "vector-search"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -21,12 +21,12 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://tellodbdb.com"
-Documentation = "https://tellodbdb.com/docs"
-Blog = "https://tellodbdb.com/blog"
-Benchmarks = "https://tellodbdb.com/platform/benchmarks"
-Signup = "https://tellodbdb.com/signup"
-"Source Code" = "https://github.com/SharjeelAbbas014/Tellodb"
+Homepage = "https://tellodb.com"
+Documentation = "https://tellodb.com/docs"
+Blog = "https://tellodb.com/blog"
+Benchmarks = "https://tellodb.com/platform/benchmarks"
+Signup = "https://tellodb.com/signup"
+"Source Code" = "https://github.com/tellodb/tellodb"
 
 [tool.setuptools]
 include-package-data = true

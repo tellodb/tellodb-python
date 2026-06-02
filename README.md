@@ -1,6 +1,6 @@
-# TellodbDB Python SDK
+# Tellodb Python SDK
 
-The official Python client for [TellodbDB](https://tellodbdb.com), the cognitive memory engine for AI agents with fact supersession, knowledge graphs, and temporal truth retrieval.
+The official Python client for [Tellodb](https://tellodb.com), the cognitive memory engine for AI agents with fact supersession, knowledge graphs, and temporal truth retrieval.
 
 This SDK wraps both the local-first Rust memory engine sidecar and the hosted/remote HTTP API under the exact same interface, ensuring a seamless development loop from local testing to cloud deployment.
 
@@ -19,7 +19,7 @@ This SDK wraps both the local-first Rust memory engine sidecar and the hosted/re
 ## Installation
 
 ```bash
-pip install tellodbdb
+pip install tellodb
 ```
 
 ---
@@ -43,14 +43,14 @@ client = TellodbClient.from_local(
 ```
 
 ### 2. Cloud Flow
-Connect to the hosted TellodbDB cloud platform or a self-hosted remote instance.
+Connect to the hosted Tellodb cloud platform or a self-hosted remote instance.
 
 ```python
 from tellodb import TellodbClient
 
 client = TellodbClient.from_cloud(
-    base_url="https://engine.tellodbdb.com",
-    api_key="your_tellodbdb_api_key",
+    base_url="https://engine.tellodb.com",
+    api_key="your_tellodb_api_key",
 )
 ```
 
@@ -87,8 +87,8 @@ Store facts associated with semantic relations and traverse the memory graph.
 # Ingest memory with explicit graph relations
 client.ingest(
     entity_id="user-123",
-    text="Alice works at TellodbDB.",
-    relations=[("Alice", "works_at", "TellodbDB")]
+    text="Alice works at Tellodb.",
+    relations=[("Alice", "works_at", "Tellodb")]
 )
 
 # Query immediate relations of a subject node

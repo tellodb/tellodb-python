@@ -1,22 +1,22 @@
 from .client import (
-    AletheiaClient,
-    AletheiaError,
-    AletheiaHTTPError,
     Client,
     EngineVersion,
     IngestItem,
     LocalEngineManager,
     QueryHit,
+    TellodbClient,
+    TellodbError,
+    TellodbHTTPError,
 )
 
 __all__ = [
-    "AletheiaClient",
-    "AletheiaError",
-    "AletheiaHTTPError",
     "Client",
     "EngineVersion",
     "IngestItem",
     "LocalEngineManager",
     "QueryHit",
+    "TellodbClient",
+    "TellodbError",
+    "TellodbHTTPError",
 ]
 

@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+tellodb/__init__.py
+tellodb/client.py
+tellodb.egg-info/PKG-INFO
+tellodb.egg-info/SOURCES.txt
+tellodb.egg-info/dependency_links.txt
+tellodb.egg-info/top_level.txt
